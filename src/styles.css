@@ -7,3 +7,216 @@ body {
   background: #05050f;
   color: #f5d76e;
 }
+
+.welcome-screen {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at center, #263b38 0%, #101b25 45%, #05050f 100%);
+  animation: welcome-fade-in 900ms ease-out both;
+}
+
+.welcome-card {
+  width: min(100%, 520px);
+  padding: clamp(24px, 5vw, 48px);
+  border: 3px solid #d4a84e;
+  background: #0b1821;
+  box-shadow: 0 0 0 4px #0b1821, 0 0 0 6px #806331,
+    inset 0 0 0 3px #344c43, 0 16px 48px #0009;
+  color: #f7edcd;
+  font-family: 'Courier New', Courier, monospace;
+  text-align: center;
+  text-shadow: 1px 2px #030b12;
+}
+
+.welcome-icon {
+  display: block;
+  margin: 0 auto 20px;
+  color: #f4d37f;
+}
+
+.welcome-greeting {
+  margin: 0 0 12px;
+  color: #b7cba9;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.welcome-card h1 {
+  margin: 0;
+  color: #f4d37f;
+  font-size: clamp(24px, 5vw, 36px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.welcome-description {
+  margin: 20px 0 28px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.welcome-button {
+  cursor: pointer;
+  padding: 12px 20px;
+  border: 2px solid #d7b665;
+  background: #293e35;
+  box-shadow: 0 4px #070e13, inset 0 1px #6d8351;
+  color: #fff0b9;
+  font: inherit;
+  font-weight: 700;
+}
+
+.welcome-button:hover,
+.welcome-button:focus-visible {
+  background: #405c49;
+}
+
+.welcome-button:focus-visible {
+  outline: 2px solid #fff0b9;
+  outline-offset: 4px;
+}
+
+@keyframes welcome-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.retro-panel {
+  position: fixed;
+  z-index: 10;
+  pointer-events: none;
+  border: 2px solid #e4bf62;
+  background: linear-gradient(135deg, #152c32f5, #081a25f5);
+  box-shadow: 0 0 0 2px #18221c, 0 0 0 4px #8b6d36, 0 6px 0 4px #030a10,
+    inset 0 0 0 2px #36554b, inset 0 0 24px #c8a54c12;
+  color: #f7edcd;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.6;
+  text-shadow: 1px 2px #030b12;
+}
+
+.retro-panel::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid #b2954c45;
+  background: repeating-linear-gradient(transparent 0 3px, #0000000a 3px 4px);
+  pointer-events: none;
+}
+
+.retro-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #f4d37f;
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.controls-panel {
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  width: min(540px, calc(100% - 36px));
+  padding: 12px 18px 16px;
+  transform: translateX(-50%);
+  animation: panel-appear 300ms steps(5, end) both;
+}
+
+.controls-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-bottom: 12px;
+}
+
+.controls-panel h2 {
+  justify-content: center;
+  margin: 0;
+}
+
+.level-counter {
+  color: #b7cba9;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.controls-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.control-group > svg {
+  flex-shrink: 0;
+  color: #8ec6a1;
+}
+
+.control-label {
+  display: block;
+  margin-bottom: 5px;
+  color: #cadcc6;
+  font-size: 11px;
+}
+
+.control-keys {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.control-keys kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 1px 5px;
+  border: 1px solid #d7b665;
+  background: #293e35;
+  box-shadow: 0 3px #070e13, inset 0 1px #6d8351;
+  color: #fff0b9;
+  font: inherit;
+  font-size: 11px;
+  text-align: center;
+}
+
+.control-separator {
+  margin: 0 3px;
+  color: #83988d;
+}
+
+@keyframes panel-appear {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (max-width: 520px) {
+  .controls-content { flex-wrap: wrap; gap: 12px 20px; }
+  .retro-panel { font-size: 11px; }
+  .retro-heading { font-size: 10px; letter-spacing: 1px; }
+  .controls-panel { padding: 10px 12px; }
+}
+
+@media (max-height: 500px) {
+  .controls-panel { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); padding: 8px 12px; }
+  .controls-heading { margin-bottom: 5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .controls-panel, .welcome-screen { animation: none; }
+}

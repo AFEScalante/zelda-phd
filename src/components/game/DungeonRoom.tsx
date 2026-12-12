@@ -1,11 +1,12 @@
 'use client';
 
-import { ROOM_SIZE, isWall, type Vec3 } from '../../lib/grid';
+import { DOOR_POS, LEVELS, ROOM_SIZE, isWall, samePos, type Vec3 } from '../../lib/grid';
+import { useGameStore } from '../../store/useGameStore';
 
 const WALL_HEIGHT = 1.4;
 const TORCHES: Vec3[] = [
   [2, 0, 0],
-  [6, 0, 0],
+  [7, 0, 0],
   [0, 0, 4],
 ];
 
@@ -37,13 +38,21 @@ function Torch({ position }: { position: Vec3 }) {
 }
 
 export function DungeonRoom() {
+  const level = useGameStore((s) => s.level);
+  const rocks = LEVELS[level - 1].rocks;
+
   return (
     <group>
       {tiles.map(({ x, z, wall }) =>
-        wall ? (
+        wall && !samePos([x, 0, z], DOOR_POS) ? (
           <mesh key={`${x}-${z}`} position={[x, WALL_HEIGHT / 2 - 0.5, z]}>
             <boxGeometry args={[1, WALL_HEIGHT, 1]} />
-            <meshStandardMaterial color="#3b3f5c" />
+            <meshStandardMaterial
+              color="#3b3f5c"
+              transparent={x === ROOM_SIZE - 1 || z === ROOM_SIZE - 1}
+              opacity={x === ROOM_SIZE - 1 || z === ROOM_SIZE - 1 ? 0.2 : 1}
+              depthWrite={x !== ROOM_SIZE - 1 && z !== ROOM_SIZE - 1}
+            />
           </mesh>
         ) : (
           <mesh key={`${x}-${z}`} position={[x, -0.55, z]}>
@@ -54,6 +63,18 @@ export function DungeonRoom() {
       )}
       {TORCHES.map((p) => (
         <Torch key={p.join(',')} position={p} />
+      ))}
+      {rocks.map(([x, , z]) => (
+        <group key={`${x}-${z}`} position={[x, 0, z]}>
+          <mesh position={[0, -0.1, 0]} scale={[1.1, 0.3, 1.1]}>
+            <dodecahedronGeometry args={[0.48, 0]} />
+            <meshStandardMaterial color="#292d39" roughness={1} />
+          </mesh>
+          <mesh position={[0, 0.2, 0]} rotation={[0.2, 0.4, 0]} scale={[1, 0.8, 0.9]}>
+            <dodecahedronGeometry args={[0.4, 0]} />
+            <meshStandardMaterial color="#555a66" roughness={1} />
+          </mesh>
+        </group>
       ))}
     </group>
   );

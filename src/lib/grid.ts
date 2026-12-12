@@ -1,13 +1,46 @@
 export type Vec3 = [number, number, number];
 export type Direction = 'up' | 'down' | 'left' | 'right';
 
-// Sala de ROOM_SIZE x ROOM_SIZE tiles; el borde son paredes. Plano XZ, y = 0.
 export const ROOM_SIZE = 9;
-
-export const PLAYER_START: Vec3 = [4, 0, 7];
-export const BLOCK_START: Vec3 = [4, 0, 4];
-export const SWITCH_POS: Vec3 = [6, 0, 4];
 export const CHEST_POS: Vec3 = [4, 0, 1];
+export const DOOR_POS: Vec3 = [6, 0, 0];
+
+export interface PuzzleLevel {
+  playerStart: Vec3;
+  blocksStart: Vec3[];
+  switches: Vec3[];
+  rocks: Vec3[];
+}
+
+export const LEVELS: PuzzleLevel[] = [
+  {
+    playerStart: [4, 0, 7],
+    blocksStart: [[2, 0, 4]],
+    switches: [[6, 0, 4]],
+    rocks: [],
+  },
+  {
+    playerStart: [2, 0, 7],
+    blocksStart: [[2, 0, 3]],
+    switches: [[6, 0, 3]],
+    rocks: [[4, 0, 3], [4, 0, 4], [4, 0, 5], [5, 0, 5]],
+  },
+  {
+    playerStart: [3, 0, 7],
+    blocksStart: [[2, 0, 3], [6, 0, 5]],
+    switches: [[6, 0, 3], [2, 0, 5]],
+    rocks: [
+      [3, 0, 2], [3, 0, 3], [3, 0, 4],
+      [5, 0, 4], [5, 0, 5], [5, 0, 6],
+      [2, 0, 6], [6, 0, 2], [4, 0, 6],
+    ],
+  },
+];
+
+export const LEVEL_COUNT = LEVELS.length;
+export const PLAYER_START = LEVELS[0].playerStart;
+export const BLOCK_START = LEVELS[0].blocksStart[0];
+export const SWITCH_POS = LEVELS[0].switches[0];
 
 const DELTAS: Record<Direction, [number, number]> = {
   up: [0, -1],
@@ -27,34 +60,48 @@ const step = (pos: Vec3, dir: Direction): Vec3 => {
   return [pos[0] + dx, pos[1], pos[2] + dz];
 };
 
-// El cofre sobre su pedestal bloquea tanto al jugador como al bloque.
-const isObstacle = (pos: Vec3) => isWall(pos) || samePos(pos, CHEST_POS);
+const isObstacle = (pos: Vec3, level: PuzzleLevel) =>
+  isWall(pos) || samePos(pos, CHEST_POS) || level.rocks.some((rock) => samePos(pos, rock));
 
 export interface MoveResult {
   playerPos: Vec3;
-  blockPos: Vec3;
+  blockPositions: Vec3[];
   moved: boolean;
-  pushed: boolean;
+  pushedBlockIndex: number | null;
 }
 
-/** Calcula el resultado de mover al jugador un tile, empujando el bloque si corresponde. */
-export function tryMove(playerPos: Vec3, blockPos: Vec3, dir: Direction): MoveResult {
+/** Moves one tile, pushing at most one block without crossing fixed or movable obstacles. */
+export function tryMove(
+  playerPos: Vec3,
+  blockPositions: Vec3[],
+  dir: Direction,
+  level: PuzzleLevel = LEVELS[0],
+): MoveResult {
   const target = step(playerPos, dir);
-  const blocked: MoveResult = { playerPos, blockPos, moved: false, pushed: false };
+  const blocked: MoveResult = { playerPos, blockPositions, moved: false, pushedBlockIndex: null };
+  if (isObstacle(target, level)) return blocked;
 
-  if (isObstacle(target)) return blocked;
+  const pushedBlockIndex = blockPositions.findIndex((block) => samePos(target, block));
+  if (pushedBlockIndex < 0) return { playerPos: target, blockPositions, moved: true, pushedBlockIndex: null };
 
-  if (samePos(target, blockPos)) {
-    const blockTarget = step(blockPos, dir);
-    if (isObstacle(blockTarget)) return blocked;
-    return { playerPos: target, blockPos: blockTarget, moved: true, pushed: true };
-  }
-
-  return { playerPos: target, blockPos, moved: true, pushed: false };
+  const blockTarget = step(blockPositions[pushedBlockIndex], dir);
+  if (isObstacle(blockTarget, level) || blockPositions.some((block) => samePos(blockTarget, block))) return blocked;
+  const nextBlocks = [...blockPositions];
+  nextBlocks[pushedBlockIndex] = blockTarget;
+  return { playerPos: target, blockPositions: nextBlocks, moved: true, pushedBlockIndex };
 }
 
-export const isSwitchPressed = (blockPos: Vec3) => samePos(blockPos, SWITCH_POS);
+export function getSwitchesActive(blockPositions: Vec3[], level: PuzzleLevel): boolean[] {
+  return level.switches.map((target) => blockPositions.some((block) => samePos(block, target)));
+}
 
-/** El jugador puede abrir el cofre si está en un tile adyacente (sin diagonales). */
+export function isPuzzleSolved(blockPositions: Vec3[], level: PuzzleLevel): boolean {
+  return getSwitchesActive(blockPositions, level).every(Boolean);
+}
+
+/** The player can interact with the chest or door from an orthogonally adjacent tile. */
 export const isAdjacentToChest = (playerPos: Vec3) =>
   Math.abs(playerPos[0] - CHEST_POS[0]) + Math.abs(playerPos[2] - CHEST_POS[2]) === 1;
+
+export const isAdjacentToDoor = (playerPos: Vec3) =>
+  Math.abs(playerPos[0] - DOOR_POS[0]) + Math.abs(playerPos[2] - DOOR_POS[2]) === 1;

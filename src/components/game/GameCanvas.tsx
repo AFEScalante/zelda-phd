@@ -5,6 +5,7 @@ import { Canvas } from '@react-three/fiber';
 import { ROOM_SIZE } from '../../lib/grid';
 import { Chest } from './Chest';
 import { DungeonRoom } from './DungeonRoom';
+import { Door } from './Door';
 import { FloorSwitch } from './FloorSwitch';
 import { Player } from './Player';
 import { PushBlock } from './PushBlock';
@@ -33,6 +34,7 @@ export default function GameCanvas() {
       <ambientLight intensity={0.6} color="#8a8fd6" />
       <directionalLight position={[6, 10, 4]} intensity={1.4} color="#ffd36e" />
       <DungeonRoom />
+      <Door />
       <Chest />
       <FloorSwitch />
       <PushBlock />

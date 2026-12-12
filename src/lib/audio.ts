@@ -24,4 +24,6 @@ function play(freqs: number[], step: number, duration: number) {
 
 // Frecuencias en Hz: G4 B4 D5 G5 / C5 E5 G5 C6 E6.
 export const playPuzzleSolved = () => play([392, 494, 587, 784, 988], 0.12, 0.3);
+export const playKeyFound = () => play([659, 784, 1047], 0.1, 0.2);
+export const playDoorOpen = () => play([392, 494, 587], 0.12, 0.3);
 export const playVictory = () => play([523, 659, 784, 1047, 784, 1047, 1319], 0.14, 0.4);

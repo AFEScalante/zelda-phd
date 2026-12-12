@@ -1,15 +1,13 @@
-import GameLoader from '../components/game/GameLoader';
-import VictoryModal from '../components/ui/VictoryModal';
+import GameExperience from '../components/ui/GameExperience';
 
 export default async function HomePage() {
   return (
     <>
-      <title>¡Felicidades, Doctor(a)!</title>
+      <title>Templo de la tesis</title>
       <meta property="og:title" content="¡Felicidades, Doctor(a)!" />
       <meta property="og:description" content="Una pequeña aventura para celebrar tu doctorado." />
       <main className="h-screen w-screen overflow-hidden">
-        <GameLoader />
-        <VictoryModal />
+        <GameExperience />
       </main>
     </>
   );

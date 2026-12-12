@@ -7,7 +7,7 @@ Este documento define la especificación técnica y de arquitectura para el desa
 El juego rinde homenaje a la estética visual y sonora de *Zelda: A Link to the Past* (ALttP) utilizando tecnologías web modernas: **Waku** como framework de React Server Components (RSC), **React Three Fiber (R3F)** para la renderización 3D/2.5D, y **Zustand** para el manejo de estado.
 
 ### 1.1 Objetivo del Juego
-El jugador controla un personaje en una mazmorra tipo Zelda. Debe resolver un puzzle clásico de presionar un bloque sobre un interruptor de suelo para desbloquear un cofre del tesoro. Al interactuar con el cofre, se activa una animación de victoria junto con un modal que despliega un mensaje personalizado de felicitaciones por el grado de Doctorado y una fotografía conmemorativa.
+El jugador controla un personaje en una mazmorra tipo Zelda. Debe resolver un puzzle clásico de presionar un bloque sobre un interruptor de suelo para revelar un cofre. El cofre contiene una llave que abre una puerta cerrada; al abrir esa puerta, se activa un modal con un mensaje personalizado de felicitaciones por el grado de Doctorado y una fotografía conmemorativa.
 
 ---
 
@@ -38,9 +38,16 @@ Dado que Three.js y React Three Fiber dependen del DOM (`window`, `HTMLCanvasEle
 - **Estilo Artístico**: Texturas estilo pixel-art sobre geometrías low-poly o planos tipo billboard, combinadas con iluminación ambiental tenue y una luz direccional dorada para simular antorchas de calabozo.
 
 ### 3.2 El Puzzle (Pushable Block Puzzle)
-1. **Escenario**: Una habitación cerrada con paredes, un bloque de piedra en el centro, un interruptor de suelo (*Floor Switch*) desactivado y un pedestal con un cofre cerrado.
-2. **Condición de Resolución**: El personaje empuja el bloque moviéndose hacia él hasta colisionar. Cuando la posición `(x, z)` del bloque coincide con la del interruptor, el interruptor se activa (`switchActive = true`).
-3. **Efecto de Desbloqueo**: El interruptor cambia de color (de azul a dorado), suena un efecto de sonido clásico de puzzle resuelto (*Zelda Puzzle Solved Fanfare*) y el cofre sobre el pedestal cambia su estado a interaccionable (`chestUnlocked = true`).
+Al abrir el juego aparece una pantalla de bienvenida para Agus con una animación de entrada; el juego comienza al pulsar «Comenzar aventura».
+
+1. **Progresión de niveles**: La mazmorra contiene tres niveles consecutivos. Cada uno tiene su propio puzzle, cofre con llave y puerta; abrir la puerta transporta al siguiente nivel.
+2. **Nivel 1**: Empujar un bloque hasta el interruptor de suelo correspondiente.
+3. **Nivel 2**: Rodear rocas fijas que bloquean el paso directo del bloque hacia su interruptor.
+4. **Nivel 3**: Empujar dos bloques hasta sus dos interruptores; el puzzle solo se resuelve cuando ambos están ocupados.
+5. **Revelación del cofre**: Los interruptores cambian de azul a dorado, suena la fanfarria y aparece el cofre de ese nivel al resolver el puzzle. El cofre está sobre un pedestal que bloquea el paso.
+6. **Obtención de la llave**: Al estar junto al cofre, el jugador lo abre con Espacio / E. La animación revela una llave, que se añade al inventario (`hasKey = true`); el juego pasa a `CHEST_OPENED`.
+7. **Apertura de la puerta**: Al estar junto a la puerta cerrada, el jugador usa Espacio / E. Si tiene la llave, esta se consume y la puerta se abre. En los niveles 1 y 2, atravesarla inicia el siguiente nivel; en el tercero, el juego pasa a `DOOR_OPENED`. Sin la llave, la puerta permanece cerrada.
+8. **Victoria**: Al abrir la puerta del tercer nivel se pausa el movimiento y aparece el modal de felicitaciones con su fanfarria y confeti.
 
 ---
 
@@ -49,26 +56,31 @@ Dado que Three.js y React Three Fiber dependen del DOM (`window`, `HTMLCanvasEle
 La coordinación entre la escena 3D y la interfaz de usuario de React se maneja a través de un store centralizado de Zustand (`src/store/useGameStore.ts`).
 
 ```typescript
-type GameState = 'PLAYING' | 'PUZZLE_SOLVED' | 'CHEST_OPENED';
+type GameState = 'PLAYING' | 'PUZZLE_SOLVED' | 'CHEST_OPENED' | 'DOOR_OPENED';
 
 interface GameStore {
   gameState: GameState;
+  level: number;
   playerPos: [number, number, number];
-  blockPos: [number, number, number];
-  switchActive: boolean;
-  chestUnlocked: boolean;
+  blockPositions: [number, number, number][];
+  switchActive: boolean[];
+  hasKey: boolean;
   setPlayerPos: (pos: [number, number, number]) => void;
-  moveBlock: (newPos: [number, number, number]) => void;
+  moveBlock: (index: number, newPos: [number, number, number]) => void;
   openChest: () => void;
+  openDoor: () => void;
+  advanceLevel: () => void;
   resetGame: () => void;
 }
 ```
+
+`level` identifica el nivel actual (1-3); cada nivel define posiciones iniciales de jugador y bloques, interruptores y rocas fijas. Los bloques no pueden atravesar paredes, rocas, el pedestal ni otros bloques. Resolver cualquier nivel habilita su cofre; `hasKey` se activa al abrirlo y vuelve a `false` al abrir la puerta. La animación de la puerta llama a `advanceLevel` en los dos primeros niveles; en el último, `DOOR_OPENED` activa la victoria. `resetGame` restaura el nivel inicial.
 
 ---
 
 ## 5. Componente Modal de Felicitación de Doctorado
 
-Cuando `gameState === 'CHEST_OPENED'`, la escena 3D pausa el movimiento y se superpone un modal retro en 2D:
+Cuando `gameState === 'DOOR_OPENED'`, la escena 3D pausa el movimiento y se superpone un modal retro en 2D:
 
 - **Marco Estilo SNES**: Borde dorado/dorado antiguo con fondo azul oscuro o negro translúcido.
 - **Fotografía Conmemorativa**: Imagen optimizada (`public/photo.jpg`) insertada en un marco pixel-art.
@@ -99,7 +111,8 @@ zelda-phd-gift/
 │   │   │   ├── Player.tsx        # Malla y controlador de movimiento del jugador
 │   │   │   ├── PushBlock.tsx     # Bloque deslizable con colisión
 │   │   │   ├── FloorSwitch.tsx   # Interruptor a presión
-│   │   │   └── Chest.tsx         # Cofre animado
+│   │   │   ├── Chest.tsx         # Cofre animado que revela la llave
+│   │   │   └── Door.tsx          # Puerta cerrada que se abre con la llave
 │   │   └── ui/
 │   │       ├── Hud.tsx           # Corazones / barra superior retro
 │   │       └── VictoryModal.tsx  # Modal con foto y felicitaciones PhD
@@ -131,13 +144,14 @@ Para guiar la ejecución asistida por agentes de IA, el desarrollo se divide en 
 - Crear el controlador `Player.tsx` con manejo de entrada de teclado (WASD / Flechas) y movimiento por grilla o suavizado en plano XZ.
 
 ### Fase 3: Lógica del Puzzle
-- Implementar `PushBlock.tsx` con detección de colisión frontal del jugador.
-- Crear `FloorSwitch.tsx` que detecte la posición `(x, z)` del bloque.
-- Conectar estado en `useGameStore.ts` para activar `chestUnlocked` al resolver la posición.
+- Implementar los tres niveles: empuje directo, ruta con rocas fijas y puzzle con dos bloques.
+- Crear colisiones para bloques múltiples y rocas, e interruptores por nivel.
+- Avanzar al siguiente nivel al resolver el actual y revelar el cofre al completar el tercero.
 
-### Fase 4: Cofre & Modal de Victoria
-- Crear `Chest.tsx` con animación de apertura al presionar la tecla de acción (Espacio / E) cuando esté desbloqueado.
-- Diseñar `VictoryModal.tsx` con la foto y el mensaje de graduación del PhD.
+### Fase 4: Cofre, Llave, Puerta & Modal de Victoria
+- Crear `Chest.tsx` con animación de apertura al presionar Espacio / E; al abrirlo, entregar la llave.
+- Crear `Door.tsx` con estado cerrado/abierto; abrirla con Espacio / E solo si el jugador tiene la llave.
+- Mostrar `VictoryModal.tsx` con la foto y el mensaje de graduación del PhD al abrir la puerta.
 
 ### Fase 5: Polish Visual & Audio
 - Añadir sombras ligeras, efectos de partículas al abrir el cofre y paleta de colores estilo ALttP.
